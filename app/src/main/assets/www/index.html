@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d493d">
+  <title>工作计时</title>
+  <style>
+    :root{--green:#126653;--deep:#0d493d;--mint:#e8f3ee;--bg:#f5f7f5;--ink:#1c2925;--muted:#76827d;--line:#e7ece8;--orange:#c6782b;--red:#b64b43}
+    *{box-sizing:border-box} html{background:var(--bg)} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans CJK SC",sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
+    button,input,select{font:inherit} button{cursor:pointer} .shell{max-width:650px;margin:0 auto;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+    header{padding:calc(20px + env(safe-area-inset-top)) 22px 23px;background:linear-gradient(140deg,var(--deep),var(--green));color:white;border-radius:0 0 24px 24px}
+    .topline{display:flex;align-items:center;justify-content:space-between}.brand{font-size:21px;font-weight:750;letter-spacing:.3px}.today-date{font-size:13px;color:#d0e6dc}
+    .today-card{margin-top:20px;padding:16px 18px;border:1px solid #ffffff35;border-radius:17px;background:#ffffff12;display:flex;align-items:end;justify-content:space-between}
+    .today-card .label{font-size:13px;color:#d0e6dc}.today-card strong{display:block;margin-top:5px;font-size:30px;line-height:1.12;letter-spacing:.5px;font-variant-numeric:tabular-nums}.today-card .right{text-align:right;color:#d0e6dc;font-size:12px;line-height:1.7}
+    main{padding:18px 16px}.section{margin-bottom:18px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 3px 10px}.section-title{font-size:16px;font-weight:720}.section-note{font-size:12px;color:var(--muted)}
+    .panel{background:white;border:1px solid #edf0ed;border-radius:18px;padding:16px;box-shadow:0 3px 14px #183c2c08}
+    .picker-row{display:flex;gap:9px}.select-wrap{position:relative;flex:1;min-width:0}.select-wrap:after{content:"⌄";position:absolute;right:13px;top:8px;color:#738078;pointer-events:none;font-size:18px}
+    select{width:100%;appearance:none;background:#f6f8f6;border:1px solid var(--line);border-radius:12px;padding:12px 35px 12px 13px;color:var(--ink);outline:none}
+    .primary,.secondary,.quiet,.danger{border:0;border-radius:12px;padding:12px 15px;font-weight:650}.primary{background:var(--green);color:white;box-shadow:0 5px 12px #12665325}.primary:active{background:#0d5545;transform:scale(.985)}.primary[disabled],button[disabled]{opacity:.45;cursor:default;box-shadow:none}
+    .secondary{background:var(--mint);color:var(--green)}.quiet{background:#f1f4f2;color:#52615a}.danger{background:#fff0ee;color:var(--red)}
+    .running-card{border:1px solid #cfe4d9;background:linear-gradient(140deg,#f3faf6,#fff);border-radius:16px;padding:16px;margin-bottom:12px}.running-top{display:flex;align-items:center;gap:9px}.live-dot{width:9px;height:9px;border-radius:50%;background:#22a275;box-shadow:0 0 0 4px #22a2751c}.status{font-size:12px;color:#238063;font-weight:700}.work-name{margin:11px 0 2px;font-weight:720;font-size:17px;overflow-wrap:anywhere}.timer{font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;letter-spacing:1px;color:var(--deep)}.timer-sub{color:var(--muted);font-size:12px;margin-top:2px}.actions{display:flex;gap:9px;margin-top:15px}.actions button{flex:1}
+    .empty-active{text-align:center;padding:8px 5px 14px;color:var(--muted);font-size:13px}.empty-active .symbol{font-size:26px;margin-bottom:5px;color:#9caaa2}
+    .paused-list{display:grid;gap:9px;margin-top:11px}.paused-item{padding:12px;border-radius:13px;background:#fafbf9;border:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:space-between}.paused-info{min-width:0}.paused-info strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.paused-info span{display:block;margin-top:3px;color:var(--muted);font-size:12px}.paused-actions{display:flex;gap:6px;flex-shrink:0}.paused-actions button{padding:8px 10px;border-radius:10px;font-size:13px}
+    .preset-toggle{width:100%;border:0;background:none;color:var(--green);font-size:13px;font-weight:650;text-align:left;padding:11px 0 0}.preset-area{display:none;border-top:1px solid var(--line);margin-top:12px;padding-top:13px}.preset-area.open{display:block}.add-row{display:flex;gap:8px}.add-row input{flex:1;min-width:0;border:1px solid var(--line);border-radius:11px;padding:11px 12px;outline:none}.add-row input:focus{border-color:#80b6a0}.add-row button{padding:10px 14px}.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}.chip{max-width:100%;display:flex;align-items:center;gap:5px;padding:7px 9px;border-radius:999px;background:#f1f5f2;color:#47554e;font-size:12px}.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}.chip button{border:0;background:none;color:#89948e;padding:0 1px;font-size:16px;line-height:1}
+    .filter{display:flex;gap:4px;background:#edf1ed;padding:3px;border-radius:10px}.filter button{border:0;border-radius:8px;padding:6px 11px;background:transparent;color:#67736d;font-size:12px}.filter button.active{background:white;color:var(--green);box-shadow:0 1px 3px #00000012;font-weight:650}
+    .record-view-toggle{display:flex;gap:5px;background:#edf1ed;padding:4px;border-radius:11px;margin:0 0 12px}.record-view-toggle button{flex:1;border:0;border-radius:8px;padding:9px 10px;background:transparent;color:#67736d;font-size:13px}.record-view-toggle button.active{background:white;color:var(--green);box-shadow:0 1px 3px #00000012;font-weight:700}.calendar{padding:13px;background:#fff;border:1px solid #edf0ed;border-radius:16px;margin-bottom:14px}.calendar-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.calendar-nav strong{font-size:16px}.calendar-nav button{border:0;background:#f1f5f2;color:var(--green);border-radius:10px;padding:8px 13px;font-size:13px;font-weight:650}.calendar-week,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}.calendar-week{color:var(--muted);font-size:11px;margin-bottom:6px}.calendar-week span{padding:5px 0}.calendar-grid{gap:3px}.calendar-cell{height:47px;min-width:0;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px 0}.calendar-cell .day-number{font-size:13px;line-height:17px}.calendar-cell .day-count{min-height:10px;font-size:9px;line-height:10px;color:var(--green)}.calendar-cell.has-records{background:#eef6f1}.calendar-cell.selected{background:var(--green);color:white}.calendar-cell.selected .day-count{color:#e2f5ec}.calendar-cell.today:not(.selected){border-color:#61a889}.calendar-cell.empty{pointer-events:none}.calendar-details{margin-top:13px}.calendar-day-summary{padding:11px 13px;background:#f1f6f2;border-radius:12px;margin-bottom:11px}.calendar-day-summary strong{display:block;font-size:14px}.calendar-day-summary span{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+    .summary-strip{display:flex;gap:8px;margin-bottom:10px}.stat{flex:1;background:white;border:1px solid var(--line);border-radius:13px;padding:11px 12px}.stat span{display:block;font-size:11px;color:var(--muted)}.stat strong{display:block;margin-top:3px;font-size:16px;font-variant-numeric:tabular-nums}
+    .record-list{display:grid;gap:9px}.record{background:white;border:1px solid var(--line);border-radius:15px;padding:13px 14px}.record-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.record-title{font-weight:700;min-width:0;overflow-wrap:anywhere}.badge{flex-shrink:0;padding:3px 8px;border-radius:99px;font-size:11px;background:#f0f2f0;color:#748078}.badge.running{background:#e5f4ec;color:#18805e}.badge.paused{background:#fff3e5;color:#a66822}.record-meta{margin-top:7px;color:var(--muted);font-size:12px;line-height:1.65}.record-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:9px;border-top:1px solid #f0f2f0}.record-bottom strong{font-variant-numeric:tabular-nums;color:var(--deep)}.record-bottom button{border:0;background:none;color:var(--green);font-weight:650;font-size:12px;padding:5px 2px}
+    .empty-list{text-align:center;color:var(--muted);padding:28px 14px;font-size:13px;background:white;border:1px dashed #dce4de;border-radius:15px}.export-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px}.footnote{text-align:center;font-size:11px;color:#96a19b;margin:12px 3px 0}
+    [hidden]{display:none!important}.shell{padding-bottom:calc(90px + env(safe-area-inset-bottom))}.paused-list{margin-bottom:14px}.page-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:650px;display:flex;gap:8px;background:#fffffff5;border-top:1px solid var(--line);padding:9px 16px calc(9px + env(safe-area-inset-bottom));z-index:4}.page-nav button{flex:1;border:0;border-radius:12px;padding:12px;background:none;color:var(--muted);font-weight:650}.page-nav button.active{background:var(--mint);color:var(--green)}.record-note{white-space:pre-wrap;overflow-wrap:anywhere;color:#52615a;margin-top:8px;font-size:13px}.record-tools{display:flex;gap:12px}.modal-backdrop{position:fixed;inset:0;background:#102c2560;display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}.edit-dialog{background:white;border-radius:20px;padding:22px;width:100%;max-width:420px;max-height:90vh;overflow:auto}.edit-dialog h2{font-size:19px;margin:0 0 18px}.edit-dialog label{display:block;margin:15px 0 7px;font-size:13px;font-weight:650}.edit-dialog input,.edit-dialog textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font:inherit;color:var(--ink);background:#f6f8f6}.edit-dialog textarea{resize:vertical;min-height:90px}.edit-dialog .section-note{margin-top:7px}.edit-error{color:var(--red);font-size:13px;margin-top:9px}
+    .start-note{width:100%;margin-top:10px;padding:10px 12px;min-height:62px;border:1px solid var(--line);border-radius:11px;background:#f6f8f6;color:var(--ink);font:inherit;resize:vertical}.running-card .actions{flex-wrap:wrap}.running-card .actions button{padding:11px 9px;font-size:13px}.paused-item{flex-wrap:wrap}.todo-toolbar{display:flex;gap:8px;margin-bottom:12px}.todo-toolbar input{width:100%;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;background:white}.todo-filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:13px}.todo-filters button{border:0;border-radius:10px;padding:9px 12px;background:#eaf0eb;color:#65736a;font-size:13px}.todo-filters button.active{background:var(--green);color:white}.todo-list{display:grid;gap:10px}.todo-item{background:white;border:1px solid var(--line);border-radius:15px;padding:14px}.todo-top{display:flex;align-items:flex-start;gap:10px}.todo-check{width:27px;height:27px;flex-shrink:0;border:1.5px solid #a3b9ac;border-radius:50%;background:white;color:white;font-weight:700}.todo-check.done{background:var(--green);border-color:var(--green)}.todo-content{min-width:0;flex:1}.todo-title{font-size:15px;font-weight:700;overflow-wrap:anywhere;line-height:1.6}.todo-item.completed .todo-title{text-decoration:line-through;color:var(--muted)}.todo-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.todo-tag{padding:3px 7px;border-radius:6px;background:#f1f4f1;color:#6b7970;font-size:11px}.todo-tag.high{color:#b65334;background:#fff0e8}.todo-tag.overdue{color:var(--red);background:#fff0ee}.todo-buttons{display:flex;gap:12px;justify-content:flex-end;margin-top:12px;border-top:1px solid var(--line);padding-top:9px}.todo-buttons button{border:0;background:none;color:var(--green);font-size:12px;font-weight:650;padding:5px 0}.todo-buttons button.delete{color:var(--red)}.todo-form-row{display:flex;gap:10px}.todo-form-row>div{flex:1;min-width:0}.page-nav{gap:4px}.page-nav button{padding:12px 6px;font-size:14px}
+    .finish-dialog{width:100%;max-width:380px;border-radius:24px;background:white;padding:26px 22px 22px;box-shadow:0 20px 60px #082d3433}.finish-heading{display:flex;align-items:center;gap:13px;margin-bottom:17px}.finish-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:15px;flex-shrink:0;background:var(--mint);color:var(--green)}.finish-icon.warning{background:#fff2e8;color:#bf6733}.finish-heading h2{margin:0 0 5px;font-size:20px;color:var(--deep)}.finish-heading p{margin:0;font-size:12px;color:var(--muted)}.finish-work{padding:17px;border:1px solid #e1ebe4;background:#f6f9f6;border-radius:16px}.finish-name{font-size:17px;font-weight:700;overflow-wrap:anywhere;margin-bottom:14px}.finish-time-label{font-size:12px;color:var(--muted)}.finish-time{font-size:30px;font-weight:750;letter-spacing:1px;font-variant-numeric:tabular-nums;color:var(--deep);margin-top:4px}.finish-note{font-size:12px;line-height:1.7;color:var(--muted);margin:14px 2px 18px}.finish-dialog .actions{margin-top:0}.finish-dialog .actions button{min-height:46px}.finish-dialog .actions button.danger{background:#b64b43;color:white}.paused-info .record-note{white-space:pre-wrap;font-size:12px;line-height:1.6}.paused-actions{flex-wrap:wrap}
+    .header-tools{display:flex;align-items:center;gap:10px}.header-actions{display:flex;align-items:center;gap:6px}.backup-entry{border:1px solid #ffffff50;border-radius:9px;background:#ffffff15;color:white;font-size:12px;padding:7px 10px;white-space:nowrap}.backup-entry[aria-expanded="true"]{background:#ffffff30}.migration-copy{font-size:13px;line-height:1.8;color:#66766c;margin:0 0 15px}.migration-buttons{display:grid;gap:10px}.backup-status{white-space:pre-wrap;line-height:1.8;font-size:13px;margin-top:14px;color:var(--green)}.backup-preview{padding:13px;background:#f1f6f2;border-radius:13px;margin-top:13px}.backup-preview p{font-size:12px;line-height:1.8;color:var(--muted);margin:8px 0}.backup-preview strong{font-size:14px}
+    @media(max-width:360px){header{padding-left:14px;padding-right:14px}.header-tools{gap:6px}.header-actions{gap:4px}.today-date{font-size:10px}.brand{font-size:18px}.backup-entry{padding:6px 7px;font-size:11px}}
+    .app-tools{max-width:650px;margin:auto;display:flex;justify-content:flex-end;padding:10px 21px 0;background:var(--bg)}.app-tools button{border:0;background:none;color:var(--green);font-size:13px;font-weight:650;padding:7px 2px 7px 16px}.settings-title{margin:0 0 5px;font-size:23px;font-weight:750}.settings-subtitle{font-size:13px;color:var(--muted);margin-bottom:20px}.settings-card{background:white;border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:13px}.settings-card h3{font-size:15px;margin:0 0 9px}.settings-card p{font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 12px}.settings-card .preset-area{margin-top:13px}.settings-link{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;padding:0;text-align:left;color:var(--ink);font-size:15px;font-weight:700}.settings-link span:last-child{font-size:13px;color:var(--green)}.theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.theme-choice{display:flex;flex-direction:column;align-items:center;gap:8px;background:#f7f8f8;border:2px solid transparent;border-radius:13px;padding:13px 5px 10px;font-size:12px;color:#5e6b66}.theme-choice[aria-pressed="true"]{border-color:var(--green);background:var(--mint);color:var(--deep);font-weight:700}.theme-swatch{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:18px}.version-row{display:flex;align-items:center;justify-content:space-between;font-size:14px}.version-row strong{font-size:14px;color:var(--green)}.settings-card .chips .chip{background:var(--mint)}.running-card{border-color:var(--line);background:linear-gradient(140deg,var(--mint),#fff)}.status{color:var(--green)}.live-dot{background:var(--green);box-shadow:0 0 0 4px var(--mint)}.badge.running,.finish-work,.calendar-day-summary,.todo-filters button,.backup-preview{background:var(--mint)}.badge.running,.calendar-nav button,.calendar-cell .day-count{color:var(--green)}.calendar-cell.has-records{background:var(--mint)}.calendar-cell.selected{background:var(--green)}.calendar-cell.selected .day-count{color:white}.calendar-cell.today:not(.selected){border-color:var(--green)}.primary{box-shadow:0 4px 12px #00000012}.primary:active{background:var(--deep)}.today-date,.today-card .label,.today-card .right{color:#ffffffd9}.theme-feedback{font-size:12px;color:var(--green);margin-top:12px;min-height:17px}
+    .attachment-box{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#f8faf8}.attachment-actions{display:flex;gap:8px;margin-top:9px}.attachment-actions button{flex:1;padding:10px 7px;font-size:12px}.attachment-list{display:grid;gap:7px;margin-top:10px}.attachment-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:white;border-radius:9px;font-size:12px}.attachment-row button{border:0;background:none;color:var(--red);padding:4px}.attachment-preview img{max-width:100%;max-height:55vh;object-fit:contain;border-radius:10px}.attachment-preview audio{width:100%;margin-top:8px}
+    header{background:linear-gradient(140deg,var(--header-start,var(--deep)),var(--header-end,var(--green)));color:var(--header-text,#fff)}.today-date,.today-card .label,.today-card .right{color:var(--header-text,#fff);opacity:.85}.backup-entry{color:var(--header-text,#fff);border-color:currentColor}
+    @media(min-width:600px){main{padding:22px 24px} header{padding-left:28px;padding-right:28px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header id="timerHeader">
+    <div class="topline"><div class="brand">工作计时</div><div class="header-tools"><div class="today-date" id="todayDate"></div><div id="timerTools"><button type="button" id="settingsEntry" class="backup-entry" aria-label="打开设置">设置</button></div></div></div>
+    <div class="today-card"><div><div class="label">今日累计工时</div><strong id="todayTotal">00:00:00</strong></div><div class="right"><span id="todayCount">0 条记录</span><br>记录仅保存在本机</div></div>
+  </header>
+  <main>
+    <section class="section" id="timerPage" aria-label="计时页面">
+      <div class="section-head"><div class="section-title">当前工作</div><div class="section-note" id="activeHint"></div></div>
+      <div class="panel">
+        <div id="activeContent"></div>
+        <div class="picker-row" id="startRow"><div class="select-wrap"><select id="taskSelect" aria-label="选择工作内容"></select></div><button class="primary" id="startBtn">开始</button></div>
+        <textarea id="startNote" class="start-note" maxlength="1000" placeholder="本次工作备注（选填，计时中可修改）" aria-label="本次工作备注"></textarea>
+      </div>
+    </section>
+    <section class="section" id="recordsPage" aria-label="记录页面" hidden>
+      <div class="section-head"><div class="section-title">工作记录</div><div class="section-note" id="periodCount"></div></div>
+      <div class="todo-toolbar"><input id="recordSearch" type="search" placeholder="搜索工作内容或备注" aria-label="搜索工作记录"></div>
+      <div id="recordSearchHint" class="section-note" style="margin:0 3px 10px" hidden></div>
+      <div class="record-view-toggle"><button class="active" data-record-view="list">☷　列表</button><button data-record-view="calendar">▦　日历</button></div>
+      <div id="listControls" class="section-head"><div class="section-note">每条记录可单独编辑</div><div class="filter"><button class="active" data-filter="all">全部</button><button data-filter="today">今天</button></div></div>
+      <div id="calendarView" hidden>
+        <div class="calendar">
+          <div class="calendar-nav"><button type="button" data-calendar-month="prev">‹ 上月</button><strong id="calendarMonthLabel"></strong><button type="button" data-calendar-month="next">下月 ›</button></div>
+          <div class="calendar-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div class="calendar-grid" id="calendarGrid"></div>
+          <button type="button" class="preset-toggle" id="calendarToday">回到今天</button>
+        </div>
+        <div class="calendar-details"><div id="calendarDaySummary" class="calendar-day-summary"></div><div id="calendarDayRecords" class="record-list"></div></div>
+      </div>
+      <div id="recordList" class="record-list"></div>
+      <button class="secondary export-btn" id="exportBtn">⇩　导出表格统计（CSV）</button>
+      <div class="footnote">每个计时时段单独一条，继续计时会新增记录<br>CSV 可用 Excel、WPS 表格打开，逐条导出起止时间和用时</div>
+    </section>
+    <section class="section" id="todoPage" aria-label="待办页面" hidden>
+      <div class="section-head"><div class="section-title">待办事项</div><button type="button" class="primary" id="newTodo">＋ 新建</button></div>
+      <div class="section-note" id="todoSummary" style="margin:0 3px 13px"></div>
+      <div class="todo-toolbar"><input id="todoSearch" type="search" placeholder="搜索待办事项或备注" aria-label="搜索待办事项"></div>
+      <div class="todo-filters" aria-label="待办筛选"><button class="active" data-todo-filter="pending">待完成</button><button data-todo-filter="today">今天截止</button><button data-todo-filter="overdue">已逾期</button><button data-todo-filter="done">已完成</button><button data-todo-filter="all">全部</button></div>
+      <div id="todoList" class="todo-list"></div>
+      <div class="footnote">按截止日期、优先级排列 · 点击圆圈完成或恢复待办</div>
+    </section>
+    <section class="section" id="settingsPage" aria-label="设置页面" hidden>
+      <h1 class="settings-title">设置</h1><div class="settings-subtitle">管理工作内容、数据与界面颜色</div>
+      <div class="settings-card"><button type="button" class="settings-link" id="presetToggle" aria-expanded="false" aria-controls="presetArea"><span>工作内容</span><span id="presetToggleHint">管理预置内容 ›</span></button>
+        <div class="preset-area" id="presetArea"><form class="add-row" id="addForm"><input id="newTask" maxlength="40" placeholder="新增一个工作内容" autocomplete="off"><button class="secondary" type="submit">添加</button></form><div class="chips" id="chips"></div></div>
+      </div>
+      <div class="settings-card"><button type="button" class="settings-link" id="openBackup"><span>备份与迁移</span><span>导出 / 导入 ›</span></button><p style="margin:9px 0 0">备份工作记录、备注和待办，换手机时可一起迁移。</p></div>
+      <div class="settings-card"><h3>主题颜色</h3><p>选择喜欢的底色，抬头、按钮和选中状态同步变色。</p><div class="theme-options" id="themeOptions"></div><div class="theme-feedback" id="themeFeedback" role="status"></div></div>
+      <div class="settings-card version-row"><span>当前版本</span><strong id="appVersion">v1.6.1</strong></div>
+      <div class="footnote">工作记录与待办保存在本机</div>
+    </section>
+  </main>
+  <nav class="page-nav" aria-label="页面导航"><button class="active" data-page="timer">◷　计时</button><button data-page="records">▤　记录</button><button data-page="todo">☑　待办</button></nav>
+</div>
+<div class="modal-backdrop" id="editModal" hidden>
+  <form class="edit-dialog" id="editForm" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <h2 id="editTitle">编辑这条记录</h2>
+    <div class="section-note" id="editTimes"></div>
+    <label for="editPreset">从预置内容选择</label><select id="editPreset"><option value="">请选择</option></select>
+    <label for="editName">工作内容</label><input id="editName" maxlength="80" required autocomplete="off">
+    <div class="section-note">可直接修改为自定义内容</div>
+    <label for="editNote">备注</label><textarea id="editNote" maxlength="1000" placeholder="补充这项工作的具体内容（选填）"></textarea>
+    <div class="attachment-box"><strong style="font-size:13px">图片与录音</strong><div class="section-note">附件会随完整备份导出，可在新手机恢复</div><div id="editAttachments" class="attachment-list"></div><div class="attachment-actions"><button type="button" class="secondary" id="addPhoto">添加图片</button><button type="button" class="secondary" id="toggleRecording">开始录音</button></div><div class="section-note" id="recordingStatus" role="status"></div><input id="photoInput" type="file" accept="image/*" hidden></div>
+    <div class="edit-error" id="editError" role="alert"></div>
+    <div class="actions"><button type="button" class="quiet" id="cancelEdit">取消</button><button type="submit" class="primary">保存修改</button></div>
+  </form>
+</div>
+<div class="modal-backdrop" id="attachmentModal" hidden><section class="edit-dialog" role="dialog" aria-modal="true"><h2 id="attachmentTitle">记录附件</h2><div id="attachmentContent" class="attachment-preview"></div><button type="button" class="quiet" id="closeAttachments" style="width:100%;margin-top:16px">关闭</button></section></div>
+<div class="modal-backdrop" id="todoModal" hidden>
+  <form class="edit-dialog" id="todoForm" role="dialog" aria-modal="true" aria-labelledby="todoFormTitle">
+    <h2 id="todoFormTitle">新增待办</h2>
+    <label for="todoTitle">待办事项</label><input id="todoTitle" maxlength="80" required autocomplete="off" placeholder="准备做什么？">
+    <div class="todo-form-row"><div><label for="todoPriority">优先级</label><select id="todoPriority"><option value="normal">普通</option><option value="high">高</option><option value="low">低</option></select></div><div><label for="todoDue">截止日期</label><input id="todoDue" type="date"></div></div>
+    <label for="todoNote">备注</label><textarea id="todoNote" maxlength="1000" placeholder="补充要求、步骤等（选填）"></textarea>
+    <div class="edit-error" id="todoError" role="alert"></div>
+    <div class="actions"><button type="button" class="quiet" id="cancelTodo">取消</button><button type="submit" class="primary">保存待办</button></div>
+  </form>
+</div>
+<div class="modal-backdrop" id="finishModal" hidden>
+  <section class="finish-dialog" role="dialog" aria-modal="true" aria-labelledby="finishTitle" aria-describedby="finishDescription">
+    <div class="finish-heading"><div class="finish-icon" aria-hidden="true"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></div><div><h2 id="finishTitle">结束这项工作？</h2><p>完成一项，留下记录</p></div></div>
+    <div class="finish-work"><div class="finish-name" id="finishName"></div><div class="finish-time-label">累计工作用时</div><div class="finish-time" id="finishDuration"></div></div>
+    <p class="finish-note" id="finishDescription">确认后将结束此工作项，起止时间、用时和备注会保存在记录中。</p>
+    <div class="actions"><button type="button" class="quiet" id="cancelFinish">暂不结束</button><button type="button" class="primary" id="confirmFinish">确认结束</button></div>
+  </section>
+</div>
+<div class="modal-backdrop" id="confirmModal" hidden>
+  <section class="finish-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDescription">
+    <div class="finish-heading"><div class="finish-icon warning" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.8 19a1.4 1.4 0 0 0 1.2 2h16a1.4 1.4 0 0 0 1.2-2L12 3Z"/><path d="M12 9v4m0 3h.01"/></svg></div><div><h2 id="confirmTitle">确认删除？</h2><p id="confirmSubtitle">请确认操作</p></div></div>
+    <div class="finish-work"><div class="finish-name" id="confirmItem"></div><div class="finish-note" id="confirmDescription" style="margin:0"></div></div>
+    <div class="actions" style="margin-top:18px"><button type="button" class="quiet" id="cancelConfirm">取消</button><button type="button" class="danger" id="acceptConfirm">确认删除</button></div>
+  </section>
+</div>
+<div class="modal-backdrop" id="backupModal" hidden>
+  <section class="edit-dialog" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+    <h2 id="backupTitle">备份与迁移</h2>
+    <p class="migration-copy">旧手机导出完整备份，把 JSON 文件传到新手机，再在此导入。包含全部工作记录、备注、预置内容和待办。</p>
+    <div class="migration-buttons"><button type="button" class="primary" id="exportBackup">导出完整备份</button><button type="button" class="secondary" id="importBackup">选择备份文件导入</button></div>
+    <p class="migration-copy" style="margin-top:14px">导出前请先暂停所有计时。导入时合并新记录，重复编号保留本机内容；不会删除本机记录。</p>
+    <div id="backupStatus" class="backup-status" role="status"></div>
+    <div id="backupPreview" class="backup-preview" hidden><strong id="backupPreviewCounts"></strong><p>点击确认后保存到本机。导入的计时项保持暂停，可在计时页继续。</p><div class="actions"><button type="button" class="quiet" id="cancelImport">取消导入</button><button type="button" class="primary" id="confirmImport">确认合并导入</button></div></div>
+    <button type="button" class="quiet" id="closeBackup" style="width:100%;margin-top:18px">关闭</button>
+  </section>
+</div>
+<script>
+(() => {
+  const KEY = 'workTimer.v1';
+  const THEMES={
+    green:{name:'森林绿',main:'#126653',deep:'#0d493d',mint:'#e8f3ee',bg:'#f5f7f5',line:'#e1ebe4'},
+    blue:{name:'海洋蓝',main:'#2565a3',deep:'#17406b',mint:'#e8f1fa',bg:'#f3f6fa',line:'#dce7f1'},
+    purple:{name:'鸢尾紫',main:'#7654a3',deep:'#4b356b',mint:'#f0eafa',bg:'#f7f5fa',line:'#e7dff0'},
+    teal:{name:'湖水青',main:'#137c86',deep:'#0c5057',mint:'#e3f3f4',bg:'#f2f8f8',line:'#d8e9eb'},
+    amber:{name:'暖琥珀',main:'#9a6122',deep:'#674018',mint:'#fbefdf',bg:'#faf7f2',line:'#eddfce'},
+    slate:{name:'石墨灰',main:'#526276',deep:'#303d4e',mint:'#e9eef4',bg:'#f5f6f8',line:'#dfe5ed'},
+    candyPink:{name:'糖果粉',main:'#a13e6a',deep:'#702b4b',mint:'#ffe6f0',bg:'#fff5f9',line:'#f2d7e2',headerStart:'#ffc4dd',headerEnd:'#ffe0ed'},
+    candyPeach:{name:'蜜桃橙',main:'#a14c30',deep:'#713723',mint:'#ffe9de',bg:'#fff7f2',line:'#f1dcd1',headerStart:'#ffcfb5',headerEnd:'#ffe6d8'},
+    candyLemon:{name:'柠檬黄',main:'#806018',deep:'#594315',mint:'#fff3c6',bg:'#fffcf1',line:'#eae0b9',headerStart:'#ffe58e',headerEnd:'#fff2be'},
+    candyMint:{name:'薄荷绿',main:'#256b58',deep:'#1c4c40',mint:'#def6ea',bg:'#f3fcf7',line:'#d1e9dd',headerStart:'#afe8cd',headerEnd:'#d5f6e5'},
+    candyLavender:{name:'薰衣草紫',main:'#70509c',deep:'#4b3669',mint:'#eee4ff',bg:'#faf6ff',line:'#e4d8f3',headerStart:'#d9c2f5',headerEnd:'#eee0ff'}
+  };
+  const DEFAULT_TASKS = ['日常工作','会议','沟通协作','设备调试','文件整理','其他'];
+  let filter = 'all';
+  let recordView = 'list';
+  const initialToday = new Date(Date.now());
+  let calendarMonth = new Date(initialToday.getFullYear(),initialToday.getMonth(),1);
+  let selectedDay = '';
+  let page = 'timer';
+  let editingId = null;
+  let todoFilter = 'pending';
+  let editingTodoId = null;
+  let finishingId = null;
+  let finishTrigger = null;
+  let pendingConfirm = null;
+  let confirmTrigger = null;
+  let pendingImport = null;
+  let mediaRecorder = null, recordingChunks = [], recordingStream = null, nativeRecording = false, recordingBusy = false;
+  let state;
+  try {
+    state = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!state || !Array.isArray(state.activities) || !Array.isArray(state.records)) throw new Error('reset');
+  } catch (_) { state = {activities: DEFAULT_TASKS.slice(), records: []}; }
+  state.activities = [...new Set(state.activities.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()))];
+  state.records = state.records.filter(r => r && r.id && r.name && Array.isArray(r.segments));
+  if(!Array.isArray(state.todos))state.todos=[];
+  if(!Object.prototype.hasOwnProperty.call(THEMES,state.theme))state.theme='green';
+  // Snapshot legacy metadata on each time entry so editing one entry never changes another.
+  // Older builds created a blank note for every resumed interval; carry its predecessor's note forward.
+  for(const r of state.records){for(let i=0;i<r.segments.length;i++){const s=r.segments[i];if(typeof s.name!=='string')s.name=r.name;if(typeof s.note!=='string')s.note=r.note||'';if(i>0&&!s.note&&r.segments[i-1].note)s.note=r.segments[i-1].note;}}
+  if (!state.activities.length) state.activities = DEFAULT_TASKS.slice();
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { toast('本机存储空间不足，请先导出记录'); } };
+  const attachmentDB=()=>new Promise((resolve,reject)=>{const req=indexedDB.open('workTimerAttachments',1);req.onupgradeneeded=()=>req.result.createObjectStore('files',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  const attachmentPut=async item=>{const db=await attachmentDB();return new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(item);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});};
+  const attachmentGet=async id=>{const db=await attachmentDB();return new Promise((resolve,reject)=>{const req=db.transaction('files').objectStore('files').get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);});};
+  const attachmentDelete=async id=>{const db=await attachmentDB();return new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});};
+  const now = () => Date.now();
+  const applyChrome = () => {
+    const theme=THEMES[state.theme],status=page==='timer'?(theme.headerStart||theme.deep):theme.bg;
+    document.querySelector('meta[name="theme-color"]').setAttribute('content',status);
+    if(window.Android&&Android.setColors)Android.setColors(page==='timer'?(theme.headerStart||status):status,theme.bg,page!=='timer'||!!theme.headerStart);
+  };
+  const applyTheme = () => {
+    const theme=THEMES[state.theme],style=document.documentElement.style;
+    style.setProperty('--green',theme.main);style.setProperty('--deep',theme.deep);style.setProperty('--mint',theme.mint);style.setProperty('--bg',theme.bg);style.setProperty('--line',theme.line);
+    style.setProperty('--header-start',theme.headerStart||theme.deep);style.setProperty('--header-end',theme.headerEnd||theme.main);style.setProperty('--header-text',theme.headerStart?theme.deep:'#ffffff');
+    $('themeOptions').innerHTML=Object.keys(THEMES).map(key=>{const t=THEMES[key],selected=key===state.theme;return `<button type="button" class="theme-choice" data-theme="${key}" aria-pressed="${selected?'true':'false'}"><span class="theme-swatch" style="background:${t.headerStart||t.main};color:${t.headerStart?t.deep:'#ffffff'}">${selected?'✓':''}</span><span>${t.name}</span></button>`;}).join('');
+    applyChrome();
+  };
+  const runningRecords = () => state.records.filter(r => r.status === 'running' && r.segments.some(s => s.end == null));
+  const duration = (r, at = now()) => r.segments.reduce((sum,s) => sum + Math.max(0, (s.end == null ? at : s.end) - s.start), 0);
+  const lastSegment = r => r.segments[r.segments.length-1];
+  const segmentName = (r,s) => s.name==null?r.name:s.name;
+  const segmentLabel = index => index===0?'首次计时':`第${index}次继续`;
+  const latestName = r => segmentName(r,lastSegment(r)||{});
+  const entries = () => {const list=[];state.records.forEach(r=>r.segments.forEach((s,index)=>list.push({r,s,index})));return list;};
+  const segmentDuration = (s,at=now()) => Math.max(0,(s.end==null?at:s.end)-s.start);
+  const entryStatus = ({r,s,index}) => s.end==null?'计时中':r.status==='paused'&&index===r.segments.length-1?'已暂停':'已结束';
+  const sortEntries = list => list.sort((a,b)=>b.s.start-a.s.start||b.index-a.index);
+  const matchesRecord = entry => {const query=$('recordSearch').value.trim().toLowerCase();return !query||(segmentName(entry.r,entry.s)+' '+(entry.s.note||'')).toLowerCase().indexOf(query)>=0;};
+  const visibleEntries = () => sortEntries(entries().filter(entry=>(filter!=='today'||localDay(entry.s.start)===localDay(now()))&&matchesRecord(entry)));
+  const entriesOnDay = day => sortEntries(entries().filter(entry=>localDay(entry.s.start)===day&&matchesRecord(entry)));
+  const pad = n => n<10?'0'+n:String(n);
+  const fmtDuration = ms => { let sec = Math.floor(Math.max(0,ms)/1000); const h=Math.floor(sec/3600);sec%=3600;const m=Math.floor(sec/60);sec%=60;return `${pad(h)}:${pad(m)}:${pad(sec)}`; };
+  const fmtDate = ms => {const d=new Date(ms);return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())}`;};
+  const fmtDateTime = ms => {const d=new Date(ms);return `${fmtDate(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;};
+  const localDay = ms => {const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+  if(!selectedDay)selectedDay=localDay(Date.now());
+  const dayStart = ms => {const d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();};
+  const dayEnd = ms => {const d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();};
+  const isToday = r => {const start=dayStart(now()),end=dayEnd(now());return r.segments.some(s=>{const e=s.end==null?now():s.end;return e>start&&s.start<end;});};
+  const durationForDay = (r, day) => {const d=new Date(day+'T00:00:00');const start=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();const end=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();return r.segments.reduce((sum,s)=>sum+Math.max(0,Math.min(s.end==null?now():s.end,end)-Math.max(s.start,start)),0);};
+  const toast = msg => { let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#263b32;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;z-index:5;box-shadow:0 5px 18px #0003;max-width:90%;text-align:center';document.body.appendChild(el);}el.textContent=msg;el.style.display='block';clearTimeout(el._timer);el._timer=setTimeout(()=>el.style.display='none',2300);};
+  const setSelect = () => { const sel=$('taskSelect');const old=sel.value;sel.innerHTML=state.activities.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');if(state.activities.includes(old))sel.value=old; };
+  const renderPresets = () => { $('chips').innerHTML=state.activities.map(x=>`<div class="chip"><span>${esc(x)}</span><button type="button" aria-label="删除 ${esc(x)}" data-delete-task="${esc(x)}">×</button></div>`).join('');setSelect(); };
+  const renderActive = () => {
+    const running=runningRecords();const paused=state.records.filter(r=>r.status==='paused').sort((a,b)=>((lastSegment(b)||{}).start||0)-((lastSegment(a)||{}).start||0));
+    $('activeHint').textContent=running.length?`${running.length} 项正在计时`:'可同时开启多个工作项';
+    $('startBtn').disabled=!state.activities.length;$('startBtn').textContent='开始新项';
+    const cards=running.map(run=>{const seg=run.segments.find(s=>s.end==null),index=run.segments.indexOf(seg);return `<div class="running-card"><div class="running-top"><i class="live-dot"></i><span class="status">计时中 · ${esc(fmtDateTime(seg.start))} 开始</span></div><div class="work-name">${esc(latestName(run))}</div><div class="timer" data-running-timer="${esc(run.id)}">${fmtDuration(duration(run))}</div><div class="timer-sub" data-segment-timer="${esc(run.id)}">${segmentLabel(index)} · 本次时段 ${fmtDuration(now()-seg.start)}</div>${seg.note?`<div class="record-note">备注：${esc(seg.note)}</div>`:''}<div class="actions"><button class="secondary" data-action="pause" data-id="${esc(run.id)}">暂停</button><button class="secondary" data-action="note" data-id="${esc(run.id)}" data-segment-index="${index}">${seg.note?'修改备注':'添加备注'}</button><button class="quiet" data-action="finish" data-id="${esc(run.id)}">结束工作项</button></div></div>`;}).join('');
+    const pausedCards=paused.length?`<div class="section-note" style="margin:0 1px 9px">已暂停的工作项（${paused.length}）</div><div class="paused-list">${paused.map(r=>{const seg=lastSegment(r)||{},index=r.segments.length-1;return `<div class="paused-item"><div class="paused-info"><strong>${esc(latestName(r))}</strong><span>累计 ${fmtDuration(duration(r))} · ${r.segments.length} 个时段</span>${seg.note?`<div class="record-note">备注：${esc(seg.note)}</div>`:''}</div><div class="paused-actions"><button class="secondary" data-action="resume" data-id="${esc(r.id)}">继续</button><button class="secondary" data-action="note" data-id="${esc(r.id)}" data-segment-index="${index}">${seg.note?'修改备注':'添加备注'}</button><button class="quiet" data-action="finish" data-id="${esc(r.id)}">结束</button></div></div>`;}).join('')}</div>`:'';
+    $('activeContent').innerHTML=cards+pausedCards||'<div class="empty-active"><div class="symbol">◷</div>选择工作内容，开始记录工时</div>';
+  };
+  const entryCard = entry => {
+      const {r,s,index}=entry,status=entryStatus(entry);
+      const cls=status==='计时中'?'running':status==='已暂停'?'paused':'';
+      return `<article class="record" data-record-id="${esc(r.id)}" data-entry-index="${index}"><div class="record-head"><div class="record-title">${esc(segmentName(r,s))}</div><span class="badge ${cls}">${status}</span></div><div class="record-meta">${segmentLabel(index)}<br>开始：${esc(fmtDateTime(s.start))}<br>结束：${s.end==null?'尚未结束':esc(fmtDateTime(s.end))}</div>${s.note?`<div class="record-note">备注：${esc(s.note)}</div>`:''}${s.attachments&&s.attachments.length?`<div class="record-note">📎 ${s.attachments.length} 个附件 <button data-view-attachments="${esc(r.id)}" data-segment-index="${index}">查看</button></div>`:''}<div class="record-bottom"><strong>用时 <span data-record-timer="${esc(r.id)}" data-entry-index="${index}">${fmtDuration(segmentDuration(s))}</span></strong><div class="record-tools">${status==='已暂停'?`<button data-action="resume" data-id="${esc(r.id)}">继续</button>`:''}<button data-action="edit" data-id="${esc(r.id)}" data-segment-index="${index}">编辑此条</button></div></div></article>`;
+  };
+  const renderEntryList = (target,list,emptyText) => {
+    $(target).innerHTML=list.length?list.map(entryCard).join(''):`<div class="empty-list">${emptyText}</div>`;
+  };
+  const monthTitle = d => `${d.getFullYear()}年${pad(d.getMonth()+1)}月`;
+  const renderCalendar = () => {
+    $('calendarMonthLabel').textContent=monthTitle(calendarMonth);
+    const first=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
+    const offset=(first.getDay()+6)%7;
+    const count=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate();
+    const dayCounts={};
+    entries().filter(matchesRecord).forEach(({s})=>{const day=localDay(s.start);if(day.slice(0,7)===localDay(first.getTime()).slice(0,7))dayCounts[day]=(dayCounts[day]||0)+1;});
+    let cells='';
+    for(let i=0;i<offset;i++)cells+='<div class="calendar-cell empty" aria-hidden="true"></div>';
+    const today=localDay(now());
+    for(let day=1;day<=count;day++){
+      const key=`${first.getFullYear()}-${pad(first.getMonth()+1)}-${pad(day)}`;
+      const n=dayCounts[key]||0;
+      const classes=['calendar-cell',n?'has-records':'',key===selectedDay?'selected':'',key===today?'today':''].filter(Boolean).join(' ');
+      cells+=`<button type="button" class="${classes}" data-calendar-day="${key}" aria-label="${key}，${n}条记录" aria-pressed="${key===selectedDay?'true':'false'}"><span class="day-number">${day}</span><span class="day-count">${n?`${n}条`:''}</span></button>`;
+    }
+    $('calendarGrid').innerHTML=cells;
+    const dayEntries=entriesOnDay(selectedDay);
+    const total=dayEntries.reduce((sum,{s})=>sum+segmentDuration(s),0);
+    $('calendarDaySummary').innerHTML=`<strong>${selectedDay} · ${dayEntries.length} 条记录</strong><span>当日计时 ${fmtDuration(total)} · 每条记录可单独编辑</span>`;
+    renderEntryList('calendarDayRecords',dayEntries,$('recordSearch').value.trim()?'这一天没有匹配的记录':'这一天没有工作记录');
+  };
+  const renderRecords = () => {
+    const list=visibleEntries();
+    const query=$('recordSearch').value.trim();$('recordSearchHint').hidden=!query;$('recordSearchHint').textContent=query?'正在搜索工作内容与备注；列表按当前筛选显示，日历按选中日期显示。':'';
+    $('listControls').hidden=recordView!=='list';
+    $('recordList').hidden=recordView!=='list';
+    $('calendarView').hidden=recordView!=='calendar';
+    document.querySelectorAll('[data-record-view]').forEach(b=>b.classList.toggle('active',b.dataset.recordView===recordView));
+    if(recordView==='calendar'){
+      $('periodCount').textContent='点日期查看记录';
+      renderCalendar();
+      return;
+    }
+    $('periodCount').textContent=`共 ${list.length} 条`;
+    renderEntryList('recordList',list,query?'没有找到匹配的工作记录':filter==='today'?'今天还没有工作记录':'还没有工作记录，开始计时后会显示在这里');
+  };
+  const renderSummary = () => {
+    const today=state.records.filter(isToday);const total=today.reduce((n,r)=>n+durationForDay(r,localDay(now())),0);
+    const date=new Date(now());$('todayDate').textContent=`${date.getMonth()+1}月${date.getDate()}日星期${'日一二三四五六'.charAt(date.getDay())}`;$('todayTotal').textContent=fmtDuration(total);$('todayCount').textContent=`${entries().filter(({s})=>isToday({segments:[s]})).length} 条记录`;
+  };
+  const priorityLabel = value => value==='high'?'高优先级':value==='low'?'低优先级':'普通优先级';
+  const renderTodos = () => {
+    const today=localDay(now()),query=$('todoSearch').value.trim().toLowerCase();
+    const pending=state.todos.filter(t=>!t.completed),overdue=pending.filter(t=>t.due&&t.due<today);
+    $('todoSummary').textContent=`待完成 ${pending.length} 项 · 已逾期 ${overdue.length} 项 · 已完成 ${state.todos.length-pending.length} 项`;
+    document.querySelectorAll('[data-todo-filter]').forEach(b=>b.classList.toggle('active',b.dataset.todoFilter===todoFilter));
+    const list=state.todos.filter(t=>{
+      if(query&&((t.title||'')+' '+(t.note||'')).toLowerCase().indexOf(query)<0)return false;
+      if(todoFilter==='pending')return !t.completed;
+      if(todoFilter==='done')return !!t.completed;
+      if(todoFilter==='today')return !t.completed&&t.due===today;
+      if(todoFilter==='overdue')return !t.completed&&t.due&&t.due<today;
+      return true;
+    }).sort((a,b)=>{
+      if(!!a.completed!==!!b.completed)return a.completed?1:-1;
+      const dates=(a.due||'9999-12-31').localeCompare(b.due||'9999-12-31');if(dates)return dates;
+      const rank={high:0,normal:1,low:2};return (rank[a.priority]==null?1:rank[a.priority])-(rank[b.priority]==null?1:rank[b.priority])||b.createdAt-a.createdAt;
+    });
+    $('todoList').innerHTML=list.length?list.map(t=>`<article class="todo-item ${t.completed?'completed':''}" data-todo-id="${esc(t.id)}"><div class="todo-top"><button class="todo-check ${t.completed?'done':''}" data-todo-action="toggle" data-todo-id="${esc(t.id)}" aria-label="${t.completed?'恢复待办':'标记完成'}">${t.completed?'✓':''}</button><div class="todo-content"><div class="todo-title">${esc(t.title)}</div><div class="todo-tags"><span class="todo-tag ${t.priority==='high'?'high':''}">${priorityLabel(t.priority)}</span>${t.due?`<span class="todo-tag ${!t.completed&&t.due<today?'overdue':''}">${!t.completed&&t.due<today?'已逾期 · ':''}${esc(t.due)} 截止</span>`:''}${t.completed&&t.completedAt?`<span class="todo-tag">完成于 ${fmtDateTime(t.completedAt)}</span>`:''}</div>${t.note?`<div class="record-note">${esc(t.note)}</div>`:''}</div></div><div class="todo-buttons"><button data-todo-action="edit" data-todo-id="${esc(t.id)}">编辑</button><button class="delete" data-todo-action="delete" data-todo-id="${esc(t.id)}">删除</button></div></article>`).join(''):`<div class="empty-list">${query?'没有找到匹配的待办':todoFilter==='done'?'还没有已完成的待办':todoFilter==='overdue'?'没有逾期的待办':todoFilter==='today'?'今天没有到期待办':'暂无待办事项，点击“新建”添加'}</div>`;
+  };
+  const openTodo = todo => {
+    editingTodoId=todo?todo.id:null;$('todoFormTitle').textContent=todo?'编辑待办':'新增待办';
+    $('todoTitle').value=todo?todo.title:'';$('todoPriority').value=todo?todo.priority||'normal':'normal';
+    $('todoDue').value=todo?todo.due||'':'';$('todoNote').value=todo?todo.note||'':'';$('todoError').textContent='';
+    $('todoModal').hidden=false;$('todoTitle').focus();
+  };
+  const closeTodo = () => {$('todoModal').hidden=true;editingTodoId=null;};
+  const render = () => {renderPresets();renderActive();renderRecords();renderSummary();renderTodos();applyTheme();};
+  const showPage = target => {
+    page=target==='records'?'records':target==='todo'?'todo':target==='settings'?'settings':'timer';
+    $('timerHeader').hidden=page!=='timer';
+    $('timerPage').hidden=page!=='timer';$('recordsPage').hidden=page!=='records';
+    $('todoPage').hidden=page!=='todo';
+    $('settingsPage').hidden=page!=='settings';
+    document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+    if(page==='records')renderRecords();
+    if(page==='todo')renderTodos();
+    applyChrome();
+  };
+  const openEdit = (r,index) => {
+    const s=r.segments[index];if(!s)return;
+    editingId={id:r.id,index};$('editName').value=segmentName(r,s);$('editNote').value=s.note||'';$('editError').textContent='';
+    $('editTimes').textContent=`${fmtDateTime(s.start)} — ${s.end==null?'计时中':fmtDateTime(s.end)}`;
+    $('editPreset').innerHTML='<option value="">请选择</option>'+state.activities.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+    $('editPreset').value=state.activities.includes(segmentName(r,s))?segmentName(r,s):'';
+    $('editModal').hidden=false;renderEditAttachments();$('editName').focus();
+  };
+  const closeEdit = () => {if(nativeRecording||recordingBusy||mediaRecorder){toast('请先停止录音并等待保存完成');return;}$('editModal').hidden=true;editingId=null;};
+  const editSegment=()=>editingId&&state.records.find(r=>r.id===editingId.id)?.segments[editingId.index];
+  const renderEditAttachments=()=>{const s=editSegment();$('editAttachments').innerHTML=(s?.attachments||[]).map((a,i)=>`<div class="attachment-row"><span>${a.kind==='audio'?'🎙️':'🖼️'} ${esc(a.name||'附件')}</span><button type="button" data-remove-attachment="${i}">移除</button></div>`).join('')||'<div class="section-note">暂无附件</div>';};
+  const addAttachment=async(blob,kind,name)=>{const s=editSegment();if(!s)throw new Error('请先打开要添加附件的记录');const id=`att-${now()}-${Math.random().toString(36).slice(2,9)}`;await attachmentPut({id,blob});s.attachments=s.attachments||[];s.attachments.push({id,kind,name,mime:blob.type||'application/octet-stream',size:blob.size});save();renderEditAttachments();renderRecords();};
+  $('addPhoto').addEventListener('click',()=>$('photoInput').click());
+  $('photoInput').addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;if(file.size>12*1024*1024){toast('图片不能超过12MB');return;}try{await addAttachment(file,'image',file.name||'图片');toast('图片已添加');}catch(_){toast('图片保存失败，请检查手机存储空间');}});
+  $('editAttachments').addEventListener('click',async e=>{const b=e.target.closest('[data-remove-attachment]');if(!b)return;const s=editSegment(),i=Number(b.dataset.removeAttachment),a=s?.attachments?.[i];if(!a)return;await attachmentDelete(a.id);s.attachments.splice(i,1);save();renderEditAttachments();renderRecords();});
+  $('toggleRecording').addEventListener('click',async()=>{
+    if(window.Android&&typeof Android.startRecording==='function'){
+      if(nativeRecording){recordingBusy=true;$('toggleRecording').disabled=true;$('toggleRecording').textContent='正在保存录音…';Android.stopRecording();}
+      else {recordingBusy=true;$('toggleRecording').disabled=true;Android.startRecording();$('recordingStatus').textContent='正在请求麦克风并准备录音…';}
+      return;
+    }
+    if(mediaRecorder&&mediaRecorder.state==='recording'){mediaRecorder.stop();$('toggleRecording').textContent='正在保存录音…';return;}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){toast('当前安卓 WebView 暂不支持录音，请更新系统 WebView');return;}
+    try{recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});recordingChunks=[];mediaRecorder=new MediaRecorder(recordingStream);mediaRecorder.ondataavailable=e=>{if(e.data&&e.data.size)recordingChunks.push(e.data);};mediaRecorder.onstop=async()=>{const blob=new Blob(recordingChunks,{type:mediaRecorder.mimeType||'audio/webm'});recordingStream.getTracks().forEach(t=>t.stop());recordingStream=null;mediaRecorder=null;try{await addAttachment(blob,'audio',`录音_${new Date().toLocaleString()}`);$('recordingStatus').textContent=`录音已保存（${(blob.size/1024/1024).toFixed(1)} MB）`;toast('录音已添加');}catch(_){toast('录音保存失败，请检查手机存储空间');}$('toggleRecording').textContent='开始录音';};mediaRecorder.start();$('toggleRecording').textContent='停止并保存';$('recordingStatus').textContent='正在录音…';}catch(_){toast('无法录音，请允许应用使用麦克风后重试');}
+  });
+  window.onNativeRecordingStarted=()=>{recordingBusy=false;nativeRecording=true;$('toggleRecording').disabled=false;$('toggleRecording').textContent='停止并保存';$('recordingStatus').textContent='正在录音（最长5分钟）…';};
+  window.onNativeRecordingError=message=>{recordingBusy=false;nativeRecording=false;$('toggleRecording').disabled=false;$('toggleRecording').textContent='开始录音';$('recordingStatus').textContent=String(message);toast(String(message));};
+  window.onNativeRecordingSaved=async dataUrl=>{recordingBusy=true;nativeRecording=false;$('toggleRecording').disabled=true;try{const blob=await (await fetch(dataUrl)).blob();await addAttachment(blob,'audio',`录音_${new Date().toLocaleString()}.m4a`);$('recordingStatus').textContent=`录音已保存（${(blob.size/1024/1024).toFixed(1)} MB）`;toast('录音已添加');}catch(e){window.onNativeRecordingError('录音写入记录失败：'+e.message);}finally{recordingBusy=false;$('toggleRecording').disabled=false;$('toggleRecording').textContent='开始录音';}};
+  const showAttachments=async(r,index)=>{const s=r.segments[index],items=s?.attachments||[];$('attachmentTitle').textContent=`${segmentName(r,s)} · 附件`;let html='';for(const a of items){const item=await attachmentGet(a.id);if(!item){html+=`<p>${esc(a.name)}（附件文件未找到）</p>`;continue;}const url=URL.createObjectURL(item.blob);html+=a.kind==='image'?`<p>${esc(a.name)}</p><img src="${url}" alt="${esc(a.name)}">`:`<p>${esc(a.name)}</p><audio controls preload="metadata" src="${url}"></audio>`;}$('attachmentContent').innerHTML=html||'<p>没有附件</p>';$('attachmentModal').hidden=false;};
+  $('closeAttachments').addEventListener('click',()=>$('attachmentModal').hidden=true);
+  const openFinish = r => {
+    finishingId=r.id;finishTrigger=document.activeElement;
+    $('finishName').textContent=latestName(r);$('finishDuration').textContent=fmtDuration(duration(r));
+    $('finishModal').hidden=false;$('cancelFinish').focus();
+  };
+  const closeFinish = () => {
+    $('finishModal').hidden=true;finishingId=null;
+    if(finishTrigger&&document.contains(finishTrigger))finishTrigger.focus();finishTrigger=null;
+  };
+  const askDelete = (title,item,description,onConfirm) => {
+    confirmTrigger=document.activeElement;pendingConfirm=onConfirm;
+    $('confirmTitle').textContent=title;$('confirmItem').textContent=item;
+    $('confirmSubtitle').textContent='此操作需要确认';$('confirmDescription').textContent=description;
+    $('confirmModal').hidden=false;$('cancelConfirm').focus();
+  };
+  const closeConfirm = () => {
+    $('confirmModal').hidden=true;pendingConfirm=null;
+    if(confirmTrigger&&document.contains(confirmTrigger))confirmTrigger.focus();confirmTrigger=null;
+  };
+  $('cancelConfirm').addEventListener('click',closeConfirm);
+  $('confirmModal').addEventListener('click',e=>{if(e.target===$('confirmModal'))closeConfirm();});
+  $('acceptConfirm').addEventListener('click',()=>{const action=pendingConfirm;closeConfirm();if(action)action();});
+  $('cancelFinish').addEventListener('click',closeFinish);
+  $('finishModal').addEventListener('click',e=>{if(e.target===$('finishModal'))closeFinish();});
+  document.addEventListener('keydown',e=>{
+    if(!$('confirmModal').hidden){
+      if(e.key==='Escape'){e.preventDefault();closeConfirm();}
+      if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('cancelConfirm')?$('acceptConfirm'):$('cancelConfirm')).focus();}
+      return;
+    }
+    if($('finishModal').hidden)return;
+    if(e.key==='Escape'){e.preventDefault();closeFinish();}
+    if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('cancelFinish')?$('confirmFinish'):$('cancelFinish')).focus();}
+  });
+  $('confirmFinish').addEventListener('click',()=>{
+    const r=state.records.find(x=>x.id===finishingId);closeFinish();if(!r||r.status==='completed')return;
+    const at=now(),seg=r.segments.find(s=>s.end==null);if(seg)seg.end=at;
+    r.status='completed';r.finishedAt=at;save();render();toast('工作项已结束，记录已保存');
+  });
+  const act = (action,id,index) => {
+    const r=state.records.find(x=>x.id===id);if(!r)return;
+    if(action==='edit'){openEdit(r,index);return;}
+    if(action==='note'){openEdit(r,index);$('editNote').focus();return;}
+    if(action==='pause'&&r.status==='running'){const seg=r.segments.find(s=>s.end==null);if(seg)seg.end=now();r.status='paused';save();render();toast('此工作项已暂停');}
+    if(action==='resume'){if(r.status!=='paused')return;const previous=lastSegment(r),name=latestName(r);r.segments.push({start:now(),end:null,name,note:previous&&previous.note?previous.note:''});r.status='running';save();render();}
+    if(action==='finish'&&r.status!=='completed'){openFinish(r);return;}
+  };
+  const csvCell = value => {let s=String(value==null?'':value);if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const buildCsv = () => {
+    const at=now();
+    const rows=[['记录编号','工作内容','计时阶段','开始时间','结束时间','用时','用时秒数','状态','备注']];
+    const list=entries().sort((a,b)=>a.s.start-b.s.start||a.index-b.index);
+    for(const entry of list){const {r,s,index}=entry;rows.push([`${r.id}/${index+1}`,segmentName(r,s),segmentLabel(index),fmtDateTime(s.start),s.end==null?'':fmtDateTime(s.end),fmtDuration(segmentDuration(s,at)),Math.floor(segmentDuration(s,at)/1000),entryStatus(entry),s.note||'']);}
+    return '\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+  };
+  $('startBtn').addEventListener('click',()=>{const name=$('taskSelect').value;if(!name){toast('请先添加工作内容');return;}const t=now(),note=$('startNote').value.trim();state.records.push({id:`${t}-${Math.random().toString(36).slice(2,8)}`,name,createdAt:t,status:'running',segments:[{start:t,end:null,name,note}]});save();$('startNote').value='';render();});
+  $('presetToggle').addEventListener('click',()=>{
+    const open=$('presetArea').classList.toggle('open');
+    $('presetToggleHint').textContent=open?'收起内容 ⌃':'管理预置内容 ›';
+    $('presetToggle').setAttribute('aria-expanded',String(open));
+    if(open)setTimeout(()=>$('presetArea').scrollIntoView({behavior:'smooth',block:'nearest'}),0);
+  });
+  $('addForm').addEventListener('submit',e=>{e.preventDefault();const input=$('newTask');const name=input.value.trim();if(!name)return;if(state.activities.includes(name)){toast('这个工作内容已存在');return;}state.activities.push(name);input.value='';save();render();toast('已添加工作内容');});
+  $('chips').addEventListener('click',e=>{
+    const name=e.target.dataset.deleteTask;if(!name)return;
+    if(state.activities.length<=1){toast('至少保留一个工作内容');return;}
+    askDelete('删除工作内容？',name,'将从预置列表移除此项；已经保存的工作记录和备注都会保留。',()=>{
+      state.activities=state.activities.filter(x=>x!==name);save();render();toast('工作内容已删除');
+    });
+  });
+  $('newTodo').addEventListener('click',()=>openTodo(null));
+  $('cancelTodo').addEventListener('click',closeTodo);
+  $('todoSearch').addEventListener('input',renderTodos);
+  $('todoForm').addEventListener('submit',e=>{
+    e.preventDefault();const title=$('todoTitle').value.trim();
+    if(!title){$('todoError').textContent='请填写待办事项';return;}
+    let todo=editingTodoId?state.todos.find(t=>t.id===editingTodoId):null;
+    if(editingTodoId&&!todo){closeTodo();return;}
+    if(!todo){todo={id:`todo-${now()}-${Math.random().toString(36).slice(2,8)}`,createdAt:now(),completed:false};state.todos.push(todo);}
+    todo.title=title;todo.note=$('todoNote').value.trim();todo.priority=$('todoPriority').value;todo.due=$('todoDue').value;todo.updatedAt=now();
+    save();closeTodo();renderTodos();toast('待办已保存');
+  });
+  document.addEventListener('click',e=>{
+    const attachmentButton=e.target.closest('[data-view-attachments]');if(attachmentButton){const r=state.records.find(x=>x.id===attachmentButton.dataset.viewAttachments);if(r)showAttachments(r,Number(attachmentButton.dataset.segmentIndex));}
+    const tf=e.target.closest('[data-todo-filter]');if(tf){todoFilter=tf.dataset.todoFilter;renderTodos();}
+    const tb=e.target.closest('[data-todo-action]');if(tb){
+      const todo=state.todos.find(t=>t.id===tb.dataset.todoId);
+      if(todo){
+        if(tb.dataset.todoAction==='edit')openTodo(todo);
+        if(tb.dataset.todoAction==='toggle'){todo.completed=!todo.completed;todo.completedAt=todo.completed?now():null;todo.updatedAt=now();save();renderTodos();}
+        if(tb.dataset.todoAction==='delete')askDelete('删除这项待办？',todo.title,'删除后无法恢复。',()=>{state.todos=state.todos.filter(t=>t.id!==todo.id);save();renderTodos();toast('待办已删除');});
+      }
+    }
+    const btn=e.target.closest('[data-action]');if(btn&&!btn.disabled)act(btn.dataset.action,btn.dataset.id,Number(btn.dataset.segmentIndex));
+    const f=e.target.closest('[data-filter]');if(f){filter=f.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===f));renderRecords();}
+    const view=e.target.closest('[data-record-view]');if(view){recordView=view.dataset.recordView;renderRecords();}
+    const month=e.target.closest('[data-calendar-month]');if(month){const delta=month.dataset.calendarMonth==='prev'?-1:1;calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);selectedDay=localDay(calendarMonth.getTime());renderRecords();}
+    const day=e.target.closest('[data-calendar-day]');if(day){selectedDay=day.dataset.calendarDay;renderRecords();}
+    if(e.target.closest('#calendarToday')){const today=new Date(now());calendarMonth=new Date(today.getFullYear(),today.getMonth(),1);selectedDay=localDay(now());renderRecords();}
+    const nav=e.target.closest('[data-page]');if(nav)showPage(nav.dataset.page);
+  });
+  $('cancelEdit').addEventListener('click',closeEdit);
+  $('editPreset').addEventListener('change',()=>{if($('editPreset').value)$('editName').value=$('editPreset').value;});
+  $('editForm').addEventListener('submit',e=>{
+    if(nativeRecording||recordingBusy||mediaRecorder){e.preventDefault();toast('请先停止录音并等待保存完成');return;}
+    e.preventDefault();const r=editingId&&state.records.find(x=>x.id===editingId.id);const s=r&&r.segments[editingId.index];if(!s){closeEdit();return;}
+    const name=$('editName').value.trim();if(!name){$('editError').textContent='请填写工作内容';return;}
+    s.name=name;s.note=$('editNote').value.trim();s.updatedAt=now();save();closeEdit();render();toast('这条记录已更新');
+  });
+  $('recordSearch').addEventListener('input',renderRecords);
+  $('settingsEntry').addEventListener('click',()=>{showPage('settings');window.scrollTo(0,0);});
+  $('themeOptions').addEventListener('click',e=>{
+    const button=e.target.closest('[data-theme]');if(!button)return;
+    const key=button.dataset.theme;if(!Object.prototype.hasOwnProperty.call(THEMES,key))return;
+    state.theme=key;save();applyTheme();$('themeFeedback').textContent=`已选择${THEMES[key].name}，颜色已保存`;
+  });
+  const resetImport = () => {pendingImport=null;$('backupPreview').hidden=true;};
+  $('openBackup').addEventListener('click',()=>{resetImport();$('backupStatus').textContent='';$('backupModal').hidden=false;});
+  $('closeBackup').addEventListener('click',()=>{resetImport();$('backupModal').hidden=true;});
+  $('cancelImport').addEventListener('click',()=>{resetImport();$('backupStatus').textContent='已取消导入，本机内容未更改。';});
+  window.onBackupError = message => {resetImport();$('backupStatus').textContent=String(message);};
+  window.onBackupSaved = () => {$('backupStatus').textContent='完整备份已保存。请将这个 JSON 文件传到新手机，再选择备份文件导入。';};
+  $('exportBackup').addEventListener('click',async()=>{
+    resetImport();const count=runningRecords().length;
+    if(count){$('backupStatus').textContent=`还有 ${count} 项正在计时，请先暂停，再导出备份。`;return;}
+    if(!window.Android||!Android.exportBackup){$('backupStatus').textContent='请安装最新版安卓应用后使用完整备份。';return;}
+    $('backupStatus').textContent='正在整理记录和附件…';
+    (async()=>{try{const backup={format:'worktimer-backup',version:2,exportedAt:now(),data:JSON.parse(JSON.stringify(state)),attachments:[]};for(const r of backup.data.records)for(const s of r.segments||[])for(const a of s.attachments||[]){const item=await attachmentGet(a.id);if(!item)throw new Error(`找不到附件：${a.name}`);const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(item.blob);});backup.attachments.push({id:a.id,data:dataUrl});}const json=JSON.stringify(backup);if(json.length>40*1024*1024)throw new Error('完整备份超过40MB，请减少附件后再导出');$('backupStatus').textContent='请选择备份保存位置。';Android.exportBackup(json);}catch(e){$('backupStatus').textContent='备份失败：'+e.message;}})();
+  });
+  $('importBackup').addEventListener('click',()=>{
+    resetImport();if(!window.Android||!Android.importBackup){$('backupStatus').textContent='请安装最新版安卓应用后导入备份。';return;}
+    $('backupStatus').textContent='请选择旧手机导出的完整备份 JSON 文件。';Android.importBackup();
+  });
+  const validateBackup = text => {
+    const backup=JSON.parse(String(text).replace(/^\uFEFF/,''));
+    const validTime=value=>typeof value==='number'&&isFinite(value)&&value>0&&value<8640000000000000;
+    const field=(value,limit,allowEmpty)=>{if(typeof value!=='string'||value.length>limit||(!allowEmpty&&!value.trim()))throw new Error('备份内容格式不正确');return value;};
+    if(!backup||backup.format!=='worktimer-backup'||![1,2].includes(backup.version)||!validTime(backup.exportedAt))throw new Error('请选择本应用导出的完整备份 JSON 文件');
+    const data=backup.data;
+    if(!data||!Array.isArray(data.activities)||!Array.isArray(data.records)||!Array.isArray(data.todos))throw new Error('备份缺少工作记录或待办数据');
+    const ids=new Set();
+    const attachmentMap=new Map((backup.version===2&&Array.isArray(backup.attachments)?backup.attachments:[]).map(a=>[a.id,a.data]));
+    const records=data.records.map(r=>{
+      if(!r||!Array.isArray(r.segments)||!r.segments.length||['running','paused','completed'].indexOf(r.status)<0)throw new Error('工作记录格式不正确');
+      const id=field(r.id,160,false);if(ids.has(id))throw new Error('备份存在重复工作项编号');ids.add(id);
+      const name=field(r.name,80,false),record={id,name,status:r.status==='running'?'paused':r.status,createdAt:validTime(r.createdAt)?r.createdAt:r.segments[0].start,segments:[]};
+      record.segments=r.segments.map((s,index)=>{
+        if(!s||!validTime(s.start)||(s.end!=null&&(!validTime(s.end)||s.end<s.start)))throw new Error('记录起止时间不正确');
+        if(s.end==null&&r.status!=='running')throw new Error('记录缺少结束时间');
+        let note=field(s.note==null?(r.note||''):s.note,1000,true);
+        if(index>0&&!note&&record.segments[index-1].note)note=record.segments[index-1].note;
+        const segment={start:s.start,end:s.end==null?Math.max(s.start,backup.exportedAt):s.end,name:field(s.name==null?name:s.name,80,false),note};
+        const importedAttachments=Array.isArray(s.attachments)?s.attachments.filter(a=>a&&typeof a.id==='string'&&attachmentMap.has(a.id)).map(a=>({id:a.id,kind:a.kind==='audio'?'audio':'image',name:String(a.name||'附件').slice(0,160),mime:String(a.mime||'application/octet-stream'),size:Number(a.size)||0})):[];if(importedAttachments.length)segment.attachments=importedAttachments;
+        if(validTime(s.updatedAt))segment.updatedAt=s.updatedAt;return segment;
+      });
+      if(validTime(r.finishedAt))record.finishedAt=r.finishedAt;
+      if(validTime(r.updatedAt))record.updatedAt=r.updatedAt;return record;
+    });
+    const todoIds=new Set();
+    const todos=data.todos.map(t=>{
+      if(!t||typeof t.completed!=='boolean')throw new Error('待办数据格式不正确');
+      const id=field(t.id,160,false);if(todoIds.has(id))throw new Error('备份存在重复待办编号');todoIds.add(id);
+      const due=field(t.due||'',10,true);if(due&&!/^\d{4}-\d{2}-\d{2}$/.test(due))throw new Error('待办截止日期不正确');
+      const todo={id,title:field(t.title,80,false),note:field(t.note||'',1000,true),priority:['normal','high','low'].indexOf(t.priority)>=0?t.priority:'normal',due,completed:t.completed,createdAt:validTime(t.createdAt)?t.createdAt:backup.exportedAt};
+      if(validTime(t.updatedAt))todo.updatedAt=t.updatedAt;
+      if(validTime(t.completedAt))todo.completedAt=t.completedAt;return todo;
+    });
+    return {activities:data.activities.map(a=>field(a,80,false)),records,todos,attachments:Array.from(attachmentMap.entries())};
+  };
+  window.onBackupFile = text => {
+    resetImport();try{
+      pendingImport=validateBackup(text);
+      const segments=pendingImport.records.reduce((sum,r)=>sum+r.segments.length,0);
+      const fileCount=pendingImport.attachments.length;$('backupPreviewCounts').textContent=`${segments} 条工作记录 · ${pendingImport.todos.length} 项待办 · ${fileCount} 个附件 · ${pendingImport.activities.length} 项预置内容`;
+      $('backupStatus').textContent='备份已检查，请核对后确认导入。';$('backupPreview').hidden=false;
+    }catch(e){resetImport();$('backupStatus').textContent='无法导入：'+e.message;}
+  };
+  $('confirmImport').addEventListener('click',async()=>{
+    if(!pendingImport)return;
+    const recordIds=new Set(state.records.map(r=>r.id)),todoIds=new Set(state.todos.map(t=>t.id));
+    const records=pendingImport.records.filter(r=>!recordIds.has(r.id)),todos=pendingImport.todos.filter(t=>!todoIds.has(t.id));
+    const merged={activities:[...new Set(state.activities.concat(pendingImport.activities))],records:state.records.concat(records),todos:state.todos.concat(todos),theme:state.theme};
+    const written=[];try{for(const r of records)for(const s of r.segments||[])for(const a of s.attachments||[]){const pair=pendingImport.attachments.find(x=>x[0]===a.id);if(!pair)throw new Error(`备份缺少附件：${a.name}`);const response=await fetch(pair[1]),blob=await response.blob();await attachmentPut({id:a.id,blob});written.push(a.id);}localStorage.setItem(KEY,JSON.stringify(merged));}catch(e){for(const id of written)await attachmentDelete(id);$('backupStatus').textContent='保存失败：'+e.message+'。本机记录未更改，请保持备份文件并重试。';return;}
+    state=merged;resetImport();render();
+    $('backupStatus').textContent=`导入完成：新增 ${records.reduce((sum,r)=>sum+r.segments.length,0)} 条工作记录、${todos.length} 项待办及附件。重复编号已跳过。`;
+  });
+  $('exportBtn').addEventListener('click',()=>{if(!state.records.length){toast('还没有可导出的工作记录');return;}if(!window.Android||!Android.exportCsv){toast('当前环境不支持导出');return;}Android.exportCsv(buildCsv());});
+  const tick = () => {
+    if(finishingId){const r=state.records.find(x=>x.id===finishingId);if(r)$('finishDuration').textContent=fmtDuration(duration(r));}
+    renderSummary();const map=new Map(state.records.map(r=>[r.id,r]));
+    document.querySelectorAll('[data-running-timer]').forEach(el=>{const r=map.get(el.dataset.runningTimer);if(r)el.textContent=fmtDuration(duration(r));});
+    document.querySelectorAll('[data-segment-timer]').forEach(el=>{const r=map.get(el.dataset.segmentTimer);const seg=r&&r.segments.find(s=>s.end==null);if(seg)el.textContent=`${segmentLabel(r.segments.indexOf(seg))} · 本次时段 ${fmtDuration(now()-seg.start)}`;});
+    document.querySelectorAll('[data-record-timer]').forEach(el=>{const r=map.get(el.dataset.recordTimer);const s=r&&r.segments[Number(el.dataset.entryIndex)];if(s)el.textContent=fmtDuration(segmentDuration(s));});
+    if(page==='records'&&recordView==='calendar'){
+      const list=entriesOnDay(selectedDay);
+      $('calendarDaySummary').innerHTML=`<strong>${selectedDay} · ${list.length} 条记录</strong><span>当日计时 ${fmtDuration(list.reduce((sum,entry)=>sum+segmentDuration(entry.s),0))} · 每条记录可单独编辑</span>`;
+    }
+    const list=visibleEntries();
+    if(recordView==='list'&&Number($('periodCount').textContent.replace(/\D/g,''))!==list.length)renderRecords();
+  };
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();if(page==='todo')renderTodos();}});
+  render();save();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
