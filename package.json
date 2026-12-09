@@ -1,0 +1,13 @@
+{
+  "name": "work-timer-android",
+  "version": "1.6.1",
+  "private": true,
+  "description": "Offline Android work timer with notes, todos, attachments and backup restore",
+  "scripts": {
+    "test": "node tests/multitask.cjs && node tests/notes-todos.cjs && node tests/migration-search.cjs && node tests/settings-theme.cjs && node tests/native-recording.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  },
+  "engines": { "node": ">=18" }
+}

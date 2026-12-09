@@ -1,0 +1,33 @@
+# Private Android signing keys stay on the maintainer's computer.
+signing/
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+local.properties
+
+# Generated builds and dependency caches.
+build/
+node_modules/
+*.log
+*.tmp
+*.idsig
+.DS_Store
+Thumbs.db
+
+# Keep only the current downloadable installer.
+dist/*
+!dist/工作计时-v1.6.1-安卓.apk
+
+# Test outputs, not application data.
+tests/*.png
+tests/*.csv
+test-results/
+playwright-report/
+
+# Never publish exported user backups.
+*完整备份*.json
+worktimer-backup*.json
