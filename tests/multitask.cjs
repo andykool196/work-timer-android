@@ -1,0 +1,166 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {chromium,launchOptions}=require('./browser.cjs');
+
+(async () => {
+  const browser = await chromium.launch(launchOptions);
+  try {
+    const context = await browser.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Shanghai'});
+    const page = await context.newPage();
+    const errors=[];
+    page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR:',e.message);});
+    page.on('dialog',d=>d.accept());
+    if(process.env.WORKTIMER_COMPAT){
+      await page.addInitScript(mode=>{
+        if(mode==='no-at')Array.prototype.at=undefined;
+        if(mode==='no-flatMap')Array.prototype.flatMap=undefined;
+        if(mode==='legacy'){
+          Array.prototype.at=undefined;
+          Array.prototype.flatMap=undefined;
+          String.prototype.padStart=undefined;
+          window.Intl=undefined;
+        }
+      },process.env.WORKTIMER_COMPAT);
+    }
+    await page.addInitScript(() => {
+      window.testTime = Number(sessionStorage.getItem('testTime'))||new Date('2026-11-26T09:00:00+08:00').getTime();
+      Date.now = () => window.testTime;
+      window.Android={exportCsv(csv){window.exportedCsv=csv;}};
+    });
+    const appPath=path.resolve(__dirname,'../app/src/main/assets/www/index.html');
+    await page.goto(pathToFileURL(appPath).href);
+    const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('workTimer.v1')));
+    const advance=seconds=>page.evaluate(s=>{window.testTime+=s*1000;sessionStorage.setItem('testTime',String(window.testTime));},seconds);
+    const action=(id,name)=>page.locator(`#activeContent [data-id="${id}"][data-action="${name}"]`).click();
+    await page.locator('#taskSelect').selectOption('日常工作');
+    await page.locator('#startBtn').click();
+    const a=(await read()).records[0].id;
+    assert.equal(await page.locator('.running-card').count(),1);
+    await advance(60);
+    await page.waitForFunction(id=>document.querySelector(`[data-running-timer="${id}"]`).textContent==='00:01:00',a);
+    await page.locator('#taskSelect').selectOption('会议');
+    await page.locator('#startBtn').click();
+    const b=(await read()).records[1].id;
+    assert.equal(await page.locator('.running-card').count(),2);
+    await advance(60);
+    await action(a,'pause');
+    assert.equal(await page.locator('.running-card').count(),1);
+    assert.equal(await page.locator('.paused-item').count(),1);
+    assert.equal((await read()).records.find(r=>r.id===b).status,'running');
+    await advance(120);
+    await page.waitForFunction(id=>document.querySelector(`[data-running-timer="${id}"]`).textContent==='00:03:00',b);
+    assert.match(await page.locator('.paused-item').innerText(),/00:02:00/);
+    await action(a,'resume');
+    assert.equal(await page.locator('.running-card').count(),2);
+    // Repeated resume cannot append overlapping open segments to this same work item.
+    await page.evaluate(id=>{const el=document.createElement('button');el.dataset.action='resume';el.dataset.id=id;document.body.appendChild(el);el.click();el.remove();},a);
+    assert.equal((await read()).records.find(r=>r.id===a).segments.length,2);
+    await advance(60);
+    await page.waitForFunction(id=>document.querySelector(`[data-running-timer="${id}"]`).textContent==='00:03:00',a);
+    await action(a,'finish');
+    await page.locator('#confirmFinish').click();
+    await advance(30);
+    await action(b,'pause');
+    await page.locator('[data-page="records"]').click();
+    assert.equal(await page.locator('#recordsPage').isVisible(),true);
+    assert.equal(await page.locator('#timerPage').isVisible(),false);
+    assert.equal(await page.locator('#recordList .record').count(),3);
+    assert.equal(await page.locator('#periodCount').innerText(),'共 3 条');
+    assert.equal(await page.locator('#recordList .record-title').filter({hasText:'日常工作'}).count(),2);
+    assert.match(await page.locator('#recordList').innerText(),/开始：2026\/11\/26 09:00:00/);
+    assert.match(await page.locator('#recordList').innerText(),/结束：2026\/11\/26 09:05:00/);
+    assert.match(await page.locator('#recordList').innerText(),/用时 00:02:00/);
+    assert.match(await page.locator('#recordList').innerText(),/用时 00:01:00/);
+    assert.match(await page.locator('#recordList').innerText(),/用时 00:04:30/);
+    await page.locator('[data-record-view="calendar"]').click();
+    assert.equal(await page.locator('#calendarMonthLabel').innerText(),'2026年11月');
+    assert.equal(await page.locator('#calendarGrid [data-calendar-day="2026-11-26"]').getAttribute('aria-label'),'2026-11-26，3条记录');
+    assert.equal(await page.locator('#calendarDayRecords .record').count(),3);
+    assert.equal(await page.locator('#calendarDaySummary').innerText(),'2026-11-26 · 3 条记录\n当日计时 00:07:30 · 每条记录可单独编辑');
+    await page.screenshot({path:path.join(__dirname,'日历页.png'),fullPage:true});
+    await page.locator('[data-calendar-month="prev"]').click();
+    assert.equal(await page.locator('#calendarMonthLabel').innerText(),'2026年10月');
+    assert.equal(await page.locator('#calendarDayRecords .record').count(),0);
+    await page.locator('#calendarToday').click();
+    assert.equal(await page.locator('#calendarMonthLabel').innerText(),'2026年11月');
+    await page.locator('[data-record-view="list"]').click();
+    const beforeEdit=(await read()).records.find(r=>r.id===a);
+    await page.locator(`#recordList [data-id="${a}"][data-action="edit"][data-segment-index="0"]`).click();
+    await page.locator('#editName').fill('   ');
+    await page.locator('#editForm button[type="submit"]').click();
+    assert.equal(await page.locator('#editError').innerText(),'请填写工作内容');
+    await page.locator('#editName').fill('设备检修 <A>');
+    await page.locator('#editNote').fill('更换零件，检查线路\n已完成 "复核"');
+    await page.locator('#editForm button[type="submit"]').click();
+    const edited=(await read()).records.find(r=>r.id===a);
+    assert.equal(edited.segments[0].name,'设备检修 <A>');
+    assert.deepEqual(edited.segments[1],beforeEdit.segments[1]);
+    assert.deepEqual(edited.segments.map(s=>[s.start,s.end]),beforeEdit.segments.map(s=>[s.start,s.end]));
+    assert.equal(edited.name,beforeEdit.name);
+    assert.equal(edited.finishedAt,beforeEdit.finishedAt);
+    assert.match(await page.locator('#recordList').innerText(),/设备检修 <A>/);
+    await page.locator('#exportBtn').click();
+    const csv=await page.evaluate(()=>window.exportedCsv);
+    assert.equal(csv.charCodeAt(0),0xFEFF);
+    assert.match(csv,/记录编号/);
+    assert.doesNotMatch(csv,/汇总|累计用时/);
+    assert.match(csv,/设备检修 <A>/);
+    assert.match(csv,/更换零件，检查线路/);
+    assert.match(csv,/2026\/11\/26 09:05:00/);
+    assert.match(csv,/"00:02:00","120"/);
+    assert.match(csv,/"00:01:00","60"/);
+    assert.match(csv,/"00:04:30","270"/);
+    assert.equal((csv.match(new RegExp('"'+a+'/','g'))||[]).length,2);
+    fs.writeFileSync(path.join(__dirname,'验证导出.csv'),csv);
+    await page.screenshot({path:path.join(__dirname,'记录页.png'),fullPage:true});
+    await page.locator(`#recordList [data-id="${b}"][data-action="resume"]`).click();
+    await page.locator('[data-page="timer"]').click();
+    await page.locator('#startBtn').click();
+    await page.reload();
+    assert.equal(await page.locator('.running-card').count(),2);
+    assert.equal((await read()).records.find(r=>r.id===a).segments[0].name,'设备检修 <A>');
+    await page.screenshot({path:path.join(__dirname,'同时计时.png'),fullPage:true});
+    // Editing a running record must preserve both independent clocks.
+    await page.locator('[data-page="records"]').click();
+    await page.locator(`#recordList [data-id="${b}"][data-action="edit"][data-segment-index="1"]`).click();
+    await page.locator('#editPreset').selectOption('设备调试');
+    await page.locator('#editForm button[type="submit"]').click();
+    assert.equal((await read()).records.find(r=>r.id===b).segments[1].name,'设备调试');
+    assert.equal((await read()).records.find(r=>r.id===b).segments[0].name,'会议');
+    assert.equal((await read()).records.filter(r=>r.status==='running').length,2);
+    await advance(30);
+    await page.waitForFunction(id=>document.querySelector(`[data-record-timer="${id}"][data-entry-index="1"]`).textContent==='00:00:30',b);
+    // Same named work items and resumed segments remain separate after reload.
+    const countBeforeReload=await page.locator('#recordList .record').count();
+    await page.reload();
+    await page.locator('[data-page="records"]').click();
+    assert.equal(await page.locator('#recordList .record').count(),countBeforeReload);
+    assert.equal(await page.locator('#recordList .record-title').filter({hasText:'会议'}).count(),2);
+    // Existing v1.1 data is expanded without losing timing or changing siblings.
+    await page.evaluate(()=>{
+      const first=new Date(2026,9,26,9,0,0).getTime();
+      localStorage.setItem('workTimer.v1',JSON.stringify({activities:['旧工作'],records:[{id:'legacy',name:'旧工作',note:'旧备注',status:'completed',finishedAt:first+300000,segments:[{start:first,end:first+120000},{start:first+240000,end:first+300000}]}]}));
+    });
+    await page.reload();
+    await page.locator('[data-page="records"]').click();
+    assert.equal(await page.locator('#recordList .record').count(),2);
+    await page.locator('[data-record-view="calendar"]').click();
+    await page.locator('[data-calendar-month="prev"]').click();
+    assert.equal(await page.locator('#calendarMonthLabel').innerText(),'2026年10月');
+    assert.equal(await page.locator('#calendarGrid [data-calendar-day="2026-10-26"]').getAttribute('aria-label'),'2026-10-26，2条记录');
+    await page.locator('[data-calendar-day="2026-10-26"]').click();
+    assert.equal(await page.locator('#calendarDayRecords .record').count(),2);
+    await page.locator('[data-record-view="list"]').click();
+    await page.locator('#recordList [data-action="edit"][data-segment-index="0"]').click();
+    await page.locator('#editName').fill('单独修改旧记录');
+    await page.locator('#editForm button[type="submit"]').click();
+    const legacy=(await read()).records[0];
+    assert.equal(legacy.segments[0].name,'单独修改旧记录');
+    assert.equal(legacy.segments[1].name,'旧工作');
+    assert.equal(legacy.segments[1].note,'旧备注');
+    assert.deepEqual(errors,[]);
+    console.log('PASS: concurrent timers, separate editable entry rows, exact durations, flat CSV, monthly calendar, per-day query, month navigation, and v1.1 migration');
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
