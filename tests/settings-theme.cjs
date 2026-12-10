@@ -26,12 +26,12 @@ const {chromium,launchOptions}=require('./browser.cjs');
     }
     await page.locator('[data-page="timer"]').click();await page.locator('#settingsEntry').click();
     assert.equal(await page.locator('#settingsPage').isVisible(),true);assert.equal(await page.locator('#timerHeader').isVisible(),false);
-    assert.equal(await page.locator('#appVersion').innerText(),'v1.6.1');assert.equal(await page.locator('[data-theme]').count(),11);
+    assert.equal(await page.locator('#appVersion').innerText(),'v1.6.2');assert.equal(await page.locator('[data-theme]').count(),12);
     assert.equal(await page.locator('#settingsPage #presetToggle,#settingsPage #openBackup').count(),2);
     await page.locator('#presetToggle').click();await page.locator('#newTask').fill('主题测试任务');await page.locator('#addForm button[type="submit"]').click();
     assert.equal(await page.locator('#settingsPage').isVisible(),true);assert.ok((await read()).activities.includes('主题测试任务'));
     await page.locator('#presetToggle').click();
-    for(const key of ['green','blue','purple','teal','amber','slate','candyPink','candyPeach','candyLemon','candyMint','candyLavender']){
+    for(const key of ['green','blue','purple','teal','amber','slate','candyPink','candyPeach','candyLemon','candyMint','candyLavender','skyBlue']){
       await page.locator(`[data-theme="${key}"]`).click();
       assert.equal((await read()).theme,key);assert.equal(await page.locator(`[data-theme="${key}"]`).getAttribute('aria-pressed'),'true');
       assert.equal(await page.locator('[data-theme][aria-pressed="true"]').count(),1);
@@ -43,6 +43,10 @@ const {chromium,launchOptions}=require('./browser.cjs');
     assert.deepEqual((await read()).records[0],before);
     assert.equal(await page.evaluate(()=>window.chromeColors.status),'#17406b');
     await page.screenshot({path:path.join(__dirname,'蓝色计时页.png'),fullPage:true});
+    await page.locator('#settingsEntry').click();await page.locator('[data-theme="skyBlue"]').click();await page.locator('[data-page="timer"]').click();
+    assert.equal((await read()).theme,'skyBlue');assert.equal(await page.evaluate(()=>window.chromeColors.status),'#a6d7ff');
+    await page.reload();assert.equal((await read()).theme,'skyBlue');assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--green')),'#2878bd');
+    await page.screenshot({path:path.join(__dirname,'天空蓝计时页.png'),fullPage:true});
     for(const key of ['candyPink','candyPeach','candyLemon','candyMint','candyLavender']){
       await page.locator('#settingsEntry').click();await page.locator(`[data-theme="${key}"]`).click();
       await page.locator('[data-page="timer"]').click();assert.equal(await page.evaluate(()=>window.chromeColors.light),true);
@@ -58,6 +62,6 @@ const {chromium,launchOptions}=require('./browser.cjs');
       await page.setViewportSize({width,height:760});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS: timer-only header, settings, 11 themes including 5 candy palettes, readable light headers, native status bar colors, persisted theme/timer data, version, narrow layouts');
+    console.log('PASS: timer-only header, settings, 12 themes including sky blue and 5 candy palettes, readable light headers, native status bar colors, persisted theme/timer data, version, narrow layouts');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

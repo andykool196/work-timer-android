@@ -4,7 +4,7 @@
 
 **当前版本：v1.6.2 · Android 6.0 及以上 · 中文界面 · 无需账号**
 
-[下载最新安装包](https://github.com/andykool196/work-timer-android/releases/latest) · [使用说明](docs/使用说明.md) · [版本记录](CHANGELOG.md) · [隐私与数据](docs/隐私与数据.md)
+[下载最新安装包](https://github.com/andykool196/work-timer-android/releases/latest) · [本版发布说明](docs/发布说明-v1.6.2.md) · [使用说明](docs/使用说明.md) · [版本记录](CHANGELOG.md) · [隐私与数据](docs/隐私与数据.md)
 
 ## 安装与更新
 
@@ -26,7 +26,7 @@
 | 待办事项 | 新建、编辑、删除、完成和恢复，支持优先级、截止日期、筛选和搜索 |
 | CSV 表格 | 一个时段一行，可用 Excel / WPS 统计与查看 |
 | 完整备份 | JSON 包含记录、备注、待办、预置内容及附件，可在新手机合并恢复 |
-| 主题配色 | 12 种主题，含天空蓝及糖果粉、蜜桃橙、柠檬黄、薄荷绿、薰衣草紫 |
+| 主题配色 | 12 种主题，含天空蓝、糖果粉、蜜桃橙、柠檬黄、薄荷绿、薰衣草紫 |
 
 设置入口仅在计时页右上角显示，预置内容、备份迁移和主题在设置页管理。
 
@@ -36,7 +36,7 @@
 
 | 计时页 | 主题设置 |
 | --- | --- |
-| <img src="docs/images/timer-candy-pink.png" alt="糖果粉计时页" width="300"> | <img src="docs/images/candy-themes.png" alt="糖果配色设置页" width="300"> |
+| <img src="docs/images/timer-candy-pink.png" alt="糖果粉计时页" width="300"> | <img src="docs/images/candy-themes.png" alt="包含天空蓝的12种主题配色设置页" width="300"> |
 
 ## 备份与换手机
 
@@ -73,10 +73,10 @@
 ```powershell
 ./build_apk.ps1
 # 也可以显式指定工具目录
-./build_apk.ps1 -SdkRoot "C:\Android\Sdk" -JavaHome "C:\Java\jdk-17" -SigningKeyPath "C:\secure\worktimer.keystore"
+./build_apk.ps1 -SdkRoot "C:\Android\Sdk" -JavaHome "C:\Java\jdk-17"
 ```
 
-结果保存到 `dist/工作计时-v<版本号>-安卓.apk`。构建脚本使用临时英文目录，避免 Android 工具处理中文路径失败。可用 `-SigningKeyPath` 指向本机保管的密钥文件，以沿用原发布签名。
+结果保存到 `dist/工作计时-安卓.apk`。构建脚本使用临时英文目录，避免 Android 工具处理中文路径失败。
 
 **签名文件不在仓库中。** 没有维护者签名时，脚本会生成本机测试用签名；该构建无法覆盖维护者原签名安装包。维护者应保管好 `signing/worktimer.keystore`，持续更新需要相同签名。
 
@@ -92,7 +92,7 @@ npm test
 
 Windows 自动优先使用已安装的 Microsoft Edge，否则使用 Playwright Chromium。也可以通过环境变量 `WORKTIMER_BROWSER_PATH` 指定浏览器可执行文件。
 
-测试涵盖多项计时、暂停继续、独立编辑、日历、备注、待办、搜索、主题保存、备份恢复和模拟原生音频回调。模拟测试不等同于实体手机麦克风测试。
+测试涵盖多项计时、暂停继续、独立编辑与删除、日历、备注、待办、搜索、主题保存、备份恢复和模拟原生音频回调。模拟测试不等同于实体手机麦克风测试。
 
 ## 反馈问题
 

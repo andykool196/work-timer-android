@@ -1,7 +1,6 @@
 param(
   [string]$SdkRoot = "$env:LOCALAPPDATA\Android\Sdk",
-  [string]$JavaHome = $env:JAVA_HOME,
-  [string]$SigningKeyPath
+  [string]$JavaHome = $env:JAVA_HOME
 )
 
 $ErrorActionPreference = "Stop"
@@ -64,12 +63,7 @@ $Aligned = Join-Path $Build "aligned.apk"
 if ($LASTEXITCODE -ne 0) { throw "zipalign 失败。" }
 
 $Keystore = Join-Path $Build "worktimer-debug.keystore"
-$SigningKey = if ($SigningKeyPath) {
-  if (-not (Test-Path -LiteralPath $SigningKeyPath)) { throw "未找到签名文件：$SigningKeyPath" }
-  (Resolve-Path -LiteralPath $SigningKeyPath).Path
-} else {
-  Join-Path $Root "signing\worktimer.keystore"
-}
+$SigningKey = Join-Path $Root "signing\worktimer.keystore"
 if (Test-Path -LiteralPath $SigningKey) {
   Copy-Item -LiteralPath $SigningKey -Destination $Keystore
 } else {
@@ -83,7 +77,6 @@ $TempApk = Join-Path $Build "WorkTimer.apk"
 if ($LASTEXITCODE -ne 0) { throw "APK 签名失败。" }
 & $Apksigner verify $TempApk
 if ($LASTEXITCODE -ne 0) { throw "APK 验证失败。" }
-$Manifest = [xml](Get-Content -LiteralPath (Join-Path $App "src\main\AndroidManifest.xml") -Raw)
-$OutputApk = Join-Path $Dist ("工作计时-v{0}-安卓.apk" -f $Manifest.manifest.versionName)
+$OutputApk = Join-Path $Dist "工作计时-安卓.apk"
 Copy-Item -Force $TempApk $OutputApk
 Write-Output "APK 已生成：$OutputApk"
