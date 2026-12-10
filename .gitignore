@@ -20,7 +20,7 @@ Thumbs.db
 
 # Keep only the current downloadable installer.
 dist/*
-!dist/工作计时-v1.6.1-安卓.apk
+!dist/工作计时-v1.6.2-安卓.apk
 
 # Test outputs, not application data.
 tests/*.png

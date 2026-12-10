@@ -1,6 +1,6 @@
 {
   "name": "work-timer-android",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "description": "Offline Android work timer with notes, todos, attachments and backup restore",
   "scripts": {
