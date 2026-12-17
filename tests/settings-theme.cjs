@@ -26,7 +26,7 @@ const {chromium,launchOptions}=require('./browser.cjs');
     }
     await page.locator('[data-page="timer"]').click();await page.locator('#settingsEntry').click();
     assert.equal(await page.locator('#settingsPage').isVisible(),true);assert.equal(await page.locator('#timerHeader').isVisible(),false);
-    assert.equal(await page.locator('#appVersion').innerText(),'v1.6.2');assert.equal(await page.locator('[data-theme]').count(),12);
+    assert.equal(await page.locator('#appVersion').innerText(),'v1.6.5');assert.equal(await page.locator('[data-theme]').count(),12);
     assert.equal(await page.locator('#settingsPage #presetToggle,#settingsPage #openBackup').count(),2);
     await page.locator('#presetToggle').click();await page.locator('#newTask').fill('主题测试任务');await page.locator('#addForm button[type="submit"]').click();
     assert.equal(await page.locator('#settingsPage').isVisible(),true);assert.ok((await read()).activities.includes('主题测试任务'));
